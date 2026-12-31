@@ -61,6 +61,30 @@ class Settings(BaseSettings):
     # Redis
     redis_url: str | None = None
 
+    # Authentication & JWT (loaded from env; never commit real secrets)
+    jwt_secret_key: str | None = None
+    jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
+    jwt_issuer: str = "legacyx-api"
+    jwt_audience: str = "legacyx-clients"
+    jwt_access_token_expire_minutes: int = Field(default=15, ge=1, le=120)
+    jwt_refresh_token_expire_days: int = Field(default=7, ge=1, le=90)
+    auth_auto_create_tables: bool = False
+    password_min_length: int = Field(default=12, ge=8, le=128)
+
+    # GitHub OAuth / App integration (least-privilege; loaded from env only)
+    github_client_id: str | None = None
+    github_client_secret: str | None = None
+    github_oauth_redirect_uri: str = "http://localhost:3000/settings/github/callback"
+    github_oauth_scopes: str = "read:user repo"
+    github_api_base_url: str = "https://api.github.com"
+    github_token_encryption_key: str | None = None
+    github_webhook_secret: str | None = None
+    github_oauth_state_ttl_minutes: int = Field(default=10, ge=1, le=60)
+    github_request_timeout_seconds: float = Field(default=15.0, gt=0, le=60.0)
+    github_snapshot_storage_dir: str = str(_API_ROOT / ".snapshots")
+    github_max_archive_bytes: int = Field(default=50 * 1024 * 1024, ge=1024)
+    github_max_archive_files: int = Field(default=10000, ge=1)
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: str | list[str]) -> list[str]:

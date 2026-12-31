@@ -47,6 +47,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             extra={"version": cfg.app_version, "environment": cfg.app_env},
         )
         database.init()
+        if cfg.auth_auto_create_tables and database.is_configured:
+            await database.create_tables()
         redis.init()
         try:
             yield

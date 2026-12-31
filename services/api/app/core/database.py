@@ -7,7 +7,7 @@ import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -79,6 +79,13 @@ class DatabaseManager:
             kwargs["pool_timeout"] = self._settings.database_pool_timeout
 
         self._engine = create_async_engine(url, **kwargs)
+        if url.startswith("sqlite"):
+            @event.listens_for(self._engine.sync_engine, "connect")
+            def _enable_sqlite_fks(dbapi_connection, _connection_record) -> None:  # type: ignore[no-untyped-def]
+                cursor = dbapi_connection.cursor()
+                cursor.execute("PRAGMA foreign_keys=ON")
+                cursor.close()
+
         self._session_factory = async_sessionmaker(
             bind=self._engine,
             class_=AsyncSession,
@@ -89,6 +96,16 @@ class DatabaseManager:
             "Database engine initialized",
             extra={"database_target": redact_url_credentials(url)},
         )
+
+    async def create_tables(self) -> None:
+        """Create registered SQLAlchemy tables (intended for dev/test bootstrapping)."""
+        if self._engine is None:
+            raise RuntimeError("Database is not configured (DATABASE_URL unset).")
+        # Ensure all models are imported on metadata before create_all.
+        import app.models  # noqa: F401
+
+        async with self._engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
 
     async def dispose(self) -> None:
         """Dispose the SQLAlchemy engine cleanly on shutdown."""

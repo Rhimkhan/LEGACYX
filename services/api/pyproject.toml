@@ -28,7 +28,7 @@ ignore = [
 known-first-party = ["app"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**/*.py" = ["S101"] # Allow assert statements in pytest
+"tests/**/*.py" = ["S101", "S105"] # Allow assert and synthetic test constants in pytest
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
