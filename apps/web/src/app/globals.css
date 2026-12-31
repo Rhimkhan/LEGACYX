@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #08080a;
+  --bg-sidebar: #0d0d10;
+  --bg-surface: #121216;
+  --bg-elevated: #18181d;
+  --bg-hover: #1e1e24;
+
+  --border-subtle: #23232a;
+  --border-default: #2e2e37;
+  --border-strong: #3e3e49;
+
+  --text-primary: #f4f4f6;
+  --text-secondary: #b4b4bf;
+  --text-muted: #82828f;
+
+  --accent-burgundy: #7f1d2e;
+  --accent-burgundy-hover: #962337;
+  --accent-crimson: #c23b4f;
+  --accent-tint: rgba(127, 29, 46, 0.16);
+  --accent-border: rgba(194, 59, 79, 0.38);
+
+  --status-critical: #e05a68;
+  --status-critical-bg: rgba(185, 28, 48, 0.14);
+  --status-high: #e08d52;
+  --status-high-bg: rgba(224, 141, 82, 0.13);
+  --status-medium: #d6b656;
+  --status-medium-bg: rgba(214, 182, 86, 0.12);
+  --status-low: #9aa3b2;
+  --status-low-bg: rgba(154, 163, 178, 0.12);
+  --status-success: #52b788;
+  --status-success-bg: rgba(82, 183, 136, 0.12);
+}
+
+@theme inline {
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--font-geist-sans), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Subtle accessible focus rings */
+:focus-visible {
+  outline: 2px solid var(--accent-crimson);
+  outline-offset: 2px;
+}
+
+/* Restrained scrollbars for dark enterprise UI */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}

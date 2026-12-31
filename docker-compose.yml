@@ -1,0 +1,58 @@
+# LEGACYX — Part 5: Database & Infrastructure (Local Development)
+# Prerequisites: Copy .env.example to .env and set POSTGRES_PASSWORD.
+# Start:  docker compose up -d
+# Status: docker compose ps
+# Security: Ports are bound strictly to 127.0.0.1 (never exposed publicly).
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: legacyx-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-legacyx_db}
+      POSTGRES_USER: ${POSTGRES_USER:-legacyx}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - legacyx_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-legacyx} -d ${POSTGRES_DB:-legacyx_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    container_name: legacyx-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - legacyx_internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  postgres_data:
+    name: legacyx_postgres_data
+  redis_data:
+    name: legacyx_redis_data
+
+networks:
+  legacyx_internal:
+    name: legacyx_internal
+    driver: bridge
