@@ -287,7 +287,8 @@ async def select_repository(
     ip_address: str | None,
 ) -> ConnectedRepositoryResponse:
     conn, token = await get_active_connection_and_token(db, settings, org_id=org_id)
-    meta = _map_repo_metadata(await client.get_repository(access_token=token, owner=owner, name=name))
+    raw_repo = await client.get_repository(access_token=token, owner=owner, name=name)
+    meta = _map_repo_metadata(raw_repo)
 
     existing = (
         await db.execute(

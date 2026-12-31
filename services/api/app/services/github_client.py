@@ -131,7 +131,11 @@ class GitHubClient:
         result = await self._get_json(
             access_token=access_token,
             path="/user/repos",
-            params={"per_page": per_page, "sort": "updated", "affiliation": "owner,collaborator,organization_member"},
+            params={
+                "per_page": per_page,
+                "sort": "updated",
+                "affiliation": "owner,collaborator,organization_member",
+            },
         )
         return list(result)
 
@@ -180,27 +184,29 @@ class GitHubClient:
     ) -> bytes:
         """Download a pinned-ref tar.gz archive via GitHub API without invoking git hooks."""
         url = f"{self._settings.github_api_base_url.rstrip('/')}/repos/{owner}/{name}/tarball/{ref}"
-        async with self._client() as client:
-            async with client.stream("GET", url, headers=self._headers(access_token)) as response:
-                if response.status_code == 404:
+        async with (
+            self._client() as client,
+            client.stream("GET", url, headers=self._headers(access_token)) as response,
+        ):
+            if response.status_code == 404:
+                raise AppError(
+                    "Repository or commit reference not found.",
+                    code="GITHUB_NOT_FOUND",
+                    status_code=status.HTTP_404_NOT_FOUND,
+                )
+            if response.status_code >= 400:
+                raise AppError(
+                    f"GitHub tarball download failed (HTTP {response.status_code}).",
+                    code="GITHUB_DOWNLOAD_FAILED",
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                )
+            buf = bytearray()
+            async for chunk in response.aiter_bytes(65536):
+                buf.extend(chunk)
+                if len(buf) > max_bytes:
                     raise AppError(
-                        "Repository or commit reference not found.",
-                        code="GITHUB_NOT_FOUND",
-                        status_code=status.HTTP_404_NOT_FOUND,
+                        f"Downloaded repository archive exceeds limit ({max_bytes} bytes).",
+                        code="ARCHIVE_SIZE_LIMIT",
+                        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
                     )
-                if response.status_code >= 400:
-                    raise AppError(
-                        f"GitHub tarball download failed (HTTP {response.status_code}).",
-                        code="GITHUB_DOWNLOAD_FAILED",
-                        status_code=status.HTTP_502_BAD_GATEWAY,
-                    )
-                buf = bytearray()
-                async for chunk in response.aiter_bytes(65536):
-                    buf.extend(chunk)
-                    if len(buf) > max_bytes:
-                        raise AppError(
-                            f"Downloaded repository archive exceeds limit ({max_bytes} bytes).",
-                            code="ARCHIVE_SIZE_LIMIT",
-                            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-                        )
-                return bytes(buf)
+            return bytes(buf)

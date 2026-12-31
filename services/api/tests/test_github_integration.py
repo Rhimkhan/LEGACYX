@@ -270,11 +270,13 @@ async def test_full_github_flow_encrypts_token_and_never_exposes_it(
     # 6. Cross-tenant isolation: second org cannot view first org's repo or job
     other = await _register(gh_client, "other@example.com", "Other Org")
     other_hdr = _bearer(other["tokens"]["access_token"])
-    assert (await gh_client.get(f"/api/v1/github/repositories/{repo_id}", headers=other_hdr)).status_code == 404
-    assert (await gh_client.get(f"/api/v1/github/jobs/{job_id}", headers=other_hdr)).status_code == 404
+    other_repo = await gh_client.get(f"/api/v1/github/repositories/{repo_id}", headers=other_hdr)
+    other_job = await gh_client.get(f"/api/v1/github/jobs/{job_id}", headers=other_hdr)
+    assert other_repo.status_code == 404
+    assert other_job.status_code == 404
 
     # Viewer role in same org cannot connect or disconnect
-    viewer = await _register(gh_client, "gh-viewer@example.com", "Viewer Org")
+    await _register(gh_client, "gh-viewer@example.com", "Viewer Org")
     await gh_client.post(
         f"/api/v1/orgs/{org_id}/members",
         json={"email": "gh-viewer@example.com", "role": "viewer"},
@@ -286,7 +288,8 @@ async def test_full_github_flow_encrypts_token_and_never_exposes_it(
     )
     viewer_hdr = _bearer(viewer_login.json()["data"]["tokens"]["access_token"])
     assert (await gh_client.get("/api/v1/github/authorize", headers=viewer_hdr)).status_code == 403
-    assert (await gh_client.delete("/api/v1/github/disconnect", headers=viewer_hdr)).status_code == 403
+    disc_viewer = await gh_client.delete("/api/v1/github/disconnect", headers=viewer_hdr)
+    assert disc_viewer.status_code == 403
 
     # 7. Disconnect securely wipes encrypted token
     disc = await gh_client.delete("/api/v1/github/disconnect", headers=hdr)
